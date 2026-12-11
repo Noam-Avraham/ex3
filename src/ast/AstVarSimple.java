@@ -1,5 +1,9 @@
 package ast;
 
+import types.Type;
+import types.TypeFunction;
+import symboltable.SymbolTable;
+
 public class AstVarSimple extends AstVar
 {
 	/************************/
@@ -27,6 +31,26 @@ public class AstVarSimple extends AstVar
 		/*******************************/
 		this.name = name;
 		this.line = line;
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		// a type name (class/array) used where a variable is expected is illegal -
+		// same exclusivity principle as findType(), from the other direction
+		if (SymbolTable.getInstance().findType(name) != null)
+			throw new SemanticException(name + " is a type, not a variable", line);
+
+		Type t = SymbolTable.getInstance().find(name);
+		if (t == null)
+			throw new SemanticException("undefined variable: " + name, line);
+
+		// L has no first-class functions (2.1) - a function/method name by itself,
+		// without a call, is never a valid value
+		if (t instanceof TypeFunction)
+			throw new SemanticException(name + " is a function, not a variable", line);
+
+		return t;
 	}
 
 	/**************************************************/

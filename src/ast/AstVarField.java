@@ -1,5 +1,10 @@
 package ast;
 
+import types.Type;
+import types.TypeClass;
+import types.TypeClassVarDec;
+import types.TypeFunction;
+
 public class AstVarField extends AstVar
 {
 	public AstVar var;
@@ -26,6 +31,25 @@ public class AstVarField extends AstVar
 		this.var = var;
 		this.fieldName = fieldName;
 		this.line = line;
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		Type varType = var.semantMe();
+		if (!(varType instanceof TypeClass))
+			throw new SemanticException("left side of '.' must be a class type", line);
+
+		TypeClassVarDec member = ((TypeClass) varType).findMember(fieldName);
+		if (member == null)
+			throw new SemanticException("undefined member: " + fieldName, line);
+
+		// v.f (no parens) accesses a field only - a method name used this way
+		// has no value either, same "no first-class functions" reasoning as AstVarSimple
+		if (member.t instanceof TypeFunction)
+			throw new SemanticException(fieldName + " is a method, not a field", line);
+
+		return member.t;
 	}
 
 	/*************************************************/

@@ -1,5 +1,9 @@
 package ast;
 
+import types.Type;
+import types.TypeArray;
+import types.TypeInt;
+
 public class AstVarSubscript extends AstVar
 {
 	public AstVar var;
@@ -26,6 +30,24 @@ public class AstVarSubscript extends AstVar
 		this.var = var;
 		this.subscript = subscript;
 		this.line = line;
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		Type varType = var.semantMe();
+		if (!(varType instanceof TypeArray))
+			throw new SemanticException("subscript requires an array type", line);
+
+		Type subType = subscript.semantMe();
+		if (subType != TypeInt.getInstance())
+			throw new SemanticException("array subscript must be of type int", line);
+
+		// constant (literal) subscript must be >= 0, mirrors the array-size check (2.3)
+		if (subscript instanceof AstExpInt && ((AstExpInt) subscript).value < 0)
+			throw new SemanticException("array subscript constant must be >= 0", line);
+
+		return ((TypeArray) varType).elementType;
 	}
 
 	/*****************************************************/

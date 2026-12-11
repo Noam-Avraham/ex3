@@ -28,7 +28,8 @@ public abstract class AstNode
 	// semantic check for this node, recursing into children. returns the node's
 	// Type for expressions/variables/types; null for statements/declarations.
 	// throws SemanticException on any rule violation.
-	// currently overridden only in: AstTypeId, AstTypeInt, AstTypeString, AstTypeVoid and AstVarDec.
+	// every concrete AST class overrides this; this default is only ever reached
+	// if a new AST class is added without one.
 
 	// throws a plain RuntimeException, not SemanticException - Main's
 	// catch treats any SemanticException as a real, expected rule violation and
