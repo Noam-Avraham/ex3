@@ -1,5 +1,9 @@
 package ast;
 
+import types.Type;
+import types.TypeInt;
+import symboltable.SymbolTable;
+
 public class AstStmtIf extends AstStmt
 {
 	public AstExp cond;
@@ -21,6 +25,28 @@ public class AstStmtIf extends AstStmt
 			System.out.print("====================== stmt -> IF LPAREN exp RPAREN LBRACE stmts RBRACE\n");
 		else
 			System.out.print("====================== stmt -> IF LPAREN exp RPAREN LBRACE stmts RBRACE ELSE LBRACE stmts RBRACE\n");
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		Type condType = cond.semantMe();
+		if (condType != TypeInt.getInstance())
+			throw new SemanticException("if condition must be of type int", line);
+
+		// if/else each get their own block scope
+		SymbolTable.getInstance().beginScope();
+		body.semantMe();
+		SymbolTable.getInstance().endScope();
+
+		if (elseBody != null)
+		{
+			SymbolTable.getInstance().beginScope();
+			elseBody.semantMe();
+			SymbolTable.getInstance().endScope();
+		}
+
+		return null;
 	}
 
 	public void printMe()

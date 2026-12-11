@@ -1,5 +1,7 @@
 package ast;
 
+import types.Type;
+
 public class AstStmtVarDec extends AstStmt
 {
 	public AstVarDec dec;
@@ -10,6 +12,12 @@ public class AstStmtVarDec extends AstStmt
 		this.dec = dec;
 		this.line = line;
 		System.out.print("====================== stmt -> varDec\n");
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		return dec.semantMe();
 	}
 
 	public void printMe()

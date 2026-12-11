@@ -1,5 +1,9 @@
 package ast;
 
+import types.Type;
+import types.TypeInt;
+import symboltable.SymbolTable;
+
 public class AstStmtWhile extends AstStmt
 {
 	public AstExp cond;
@@ -15,6 +19,20 @@ public class AstStmtWhile extends AstStmt
 		this.body = body;
 		this.line = line;
 		System.out.print("====================== stmt -> WHILE LPAREN exp RPAREN LBRACE stmts RBRACE\n");
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		Type condType = cond.semantMe();
+		if (condType != TypeInt.getInstance())
+			throw new SemanticException("while condition must be of type int", line);
+
+		SymbolTable.getInstance().beginScope();
+		body.semantMe();
+		SymbolTable.getInstance().endScope();
+
+		return null;
 	}
 
 	public void printMe()

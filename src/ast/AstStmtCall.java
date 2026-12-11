@@ -1,5 +1,7 @@
 package ast;
 
+import types.Type;
+
 public class AstStmtCall extends AstStmt
 {
 	public AstCallExp call;
@@ -10,6 +12,13 @@ public class AstStmtCall extends AstStmt
 		this.call = call;
 		this.line = line;
 		System.out.print("====================== stmt -> callExp SEMICOLON\n");
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		call.semantMe();   // discard the return value because a call used as a statement
+		return null;
 	}
 
 	public void printMe()

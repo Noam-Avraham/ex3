@@ -1,5 +1,7 @@
 package ast;
 
+import types.Type;
+
 public class AstStmtAssign extends AstStmt
 {
 	/***************/
@@ -29,6 +31,19 @@ public class AstStmtAssign extends AstStmt
 		this.var = var;
 		this.exp = exp;
 		this.line = line;
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		Type varType = var.semantMe();
+		Type expType = exp.semantMe();
+
+		// exact match for primitives/arrays
+		if (!varType.isAssignableFrom(expType))
+			throw new SemanticException("type mismatch in assignment", line);
+
+		return null;
 	}
 
 	/*********************************************************/

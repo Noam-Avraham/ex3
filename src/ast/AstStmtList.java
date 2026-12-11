@@ -1,5 +1,7 @@
 package ast;
 
+import types.Type;
+
 public class AstStmtList extends AstNode
 {
 	/****************/
@@ -30,6 +32,14 @@ public class AstStmtList extends AstNode
 		this.head = head;
 		this.tail = tail;
 		this.line = line;
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		if (head != null) head.semantMe();
+		if (tail != null) tail.semantMe();
+		return null;
 	}
 
 	/******************************************************/
