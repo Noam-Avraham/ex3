@@ -84,8 +84,17 @@ public class AstFuncDec extends AstDec
 		Type prevReturnType = currentReturnType;
 		currentReturnType = resolvedReturnType;
 
+		// a method's own BODY is never "the class's field list" - any AstVarDec in
+		// here is a local declaration, even if it shares a name with one of our
+		// fields (legal shadowing, same as a nested if/while block). Null currentClass
+		// out for the body only, so AstVarDec doesn't wrongly treat a local var as a
+		// field-redeclaration attempt against currentClass.findMember(...)
+		TypeClass prevClass = AstClassDec.currentClass;
+		AstClassDec.currentClass = null;
+
 		body.semantMe();
 
+		AstClassDec.currentClass = prevClass;
 		currentReturnType = prevReturnType;
 
 		SymbolTable.getInstance().endScope();
