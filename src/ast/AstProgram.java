@@ -1,6 +1,7 @@
 package ast;
 import java.util.ArrayList;
 import java.util.List;
+import types.Type;
 
 public class AstProgram extends AstNode
 {
@@ -19,6 +20,14 @@ public class AstProgram extends AstNode
 		decs.add(d);
 		System.out.print("====================== program -> program dec\n");
 		return this;
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+
+		for (AstDec d : decs) d.semantMe();
+		return null;
 	}
 
 	public void printMe()

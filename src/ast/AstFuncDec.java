@@ -1,11 +1,22 @@
 package ast;
 
+import types.Type;
+import types.TypeClass;
+import types.TypeClassVarDec;
+import types.TypeFunction;
+import types.TypeList;
+import symboltable.SymbolTable;
+
 public class AstFuncDec extends AstDec
 {
 	public AstType returnType;
 	public String name;
 	public AstParamList params;   // nullable — null means zero parameters
 	public AstStmtList body;
+
+	// the enclosing function/method's return type, for AstStmtReturn to check against.
+	// functions can't nest so a single static field is enough
+	public static Type currentReturnType = null;
 
 	public AstFuncDec(AstType returnType, String name, AstParamList params, AstStmtList body, int line)
 	{
@@ -20,6 +31,66 @@ public class AstFuncDec extends AstDec
 			System.out.print("====================== funcDec -> type ID LPAREN RPAREN LBRACE stmts RBRACE\n");
 		else
 			System.out.print("====================== funcDec -> type ID LPAREN paramList RPAREN LBRACE stmts RBRACE\n");
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		TypeClass currentClass = AstClassDec.currentClass;
+
+		// resolve the signature  before touching any scope
+		Type resolvedReturnType = returnType.semantMe();
+
+		TypeList paramTypeList = null;
+		if (params != null)
+		{
+			for (int i = params.params.size() - 1; i >= 0; i--)
+				paramTypeList = new TypeList(params.params.get(i).type.semantMe(), paramTypeList);
+		}
+		TypeFunction funcType = new TypeFunction(resolvedReturnType, name, paramTypeList);
+
+		if (currentClass != null)
+		{
+			// this is a method - check override/overload/shadow rules
+			if (currentClass.ownMember(name) != null)
+				throw new SemanticException("name already declared in this class: " + name, line);
+
+			TypeClassVarDec ancestorMember = (currentClass.father != null) ? currentClass.father.findMember(name) : null;
+			if (ancestorMember != null)
+			{
+				if (!(ancestorMember.t instanceof TypeFunction))
+					throw new SemanticException("method name already used by a field in a superclass: " + name, line);
+				if (!funcType.sameSignature((TypeFunction) ancestorMember.t))
+					throw new SemanticException("overriding method must match the superclass signature exactly: " + name, line);
+				// else: legal override
+			}
+
+			currentClass.addMember(new TypeClassVarDec(funcType, name));
+		}
+		else
+		{
+			// free function - no overriding, just the usual scope-local duplicate check
+			if (SymbolTable.getInstance().isDeclaredInCurrentScope(name))
+				throw new SemanticException("name already declared: " + name, line);
+		}
+
+		// enter before opening our own scope or checking the body, so recursive calls resolve
+		SymbolTable.getInstance().enter(name, funcType);
+
+		SymbolTable.getInstance().beginScope();
+
+		if (params != null) params.semantMe();
+
+		Type prevReturnType = currentReturnType;
+		currentReturnType = resolvedReturnType;
+
+		body.semantMe();
+
+		currentReturnType = prevReturnType;
+
+		SymbolTable.getInstance().endScope();
+
+		return null;
 	}
 
 	public void printMe()

@@ -1,6 +1,8 @@
 package ast;
 
 import types.Type;
+import types.TypeClass;
+import types.TypeClassVarDec;
 import types.TypeVoid;
 import symboltable.SymbolTable;
 
@@ -29,9 +31,21 @@ public class AstVarDec extends AstDec
 	// overrides AstNode.semantMe()
 	public Type semantMe()
 	{
-		// reject duplicate name in  current scope 
-		if (SymbolTable.getInstance().isDeclaredInCurrentScope(name))
-			throw new SemanticException("name already declared: " + name, line);
+		TypeClass currentClass = AstClassDec.currentClass;
+
+		if (currentClass != null)
+		{
+			// this is a class field, not a global/local variable - fields never override,
+			// so any existing member with this name is illegal
+			if (currentClass.findMember(name) != null)
+				throw new SemanticException("field name already used in this class or a superclass: " + name, line);
+		}
+		else
+		{
+			// reject duplicate name in current scope only
+			if (SymbolTable.getInstance().isDeclaredInCurrentScope(name))
+				throw new SemanticException("name already declared: " + name, line);
+		}
 
 		Type declaredType = type.semantMe();
 
@@ -45,6 +59,9 @@ public class AstVarDec extends AstDec
 			if (!declaredType.isAssignableFrom(initType))
 				throw new SemanticException("type mismatch in initialization of " + name, line);
 		}
+		// if this is a class field, add it to the current class's member list;
+		if (currentClass != null)
+			currentClass.addMember(new TypeClassVarDec(declaredType, name));
 
 		SymbolTable.getInstance().enter(name, declaredType);
 		return null;

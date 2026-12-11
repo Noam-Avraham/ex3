@@ -1,5 +1,9 @@
 package ast;
 
+import types.Type;
+import types.TypeVoid;
+import symboltable.SymbolTable;
+
 public class AstParam extends AstNode
 {
 	public AstType type;
@@ -12,6 +16,22 @@ public class AstParam extends AstNode
 		this.name = name;
 		this.line = line;
 		System.out.print("====================== param -> type ID\n");
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		// duplicate check only params aren't class members
+		if (SymbolTable.getInstance().isDeclaredInCurrentScope(name))
+			throw new SemanticException("name already declared: " + name, line);
+
+		Type t = type.semantMe();
+
+		if (t == TypeVoid.getInstance())
+			throw new SemanticException("parameter cannot be declared void: " + name, line);
+
+		SymbolTable.getInstance().enter(name, t);
+		return null;
 	}
 
 	public void printMe()

@@ -1,6 +1,7 @@
 package ast;
 import java.util.ArrayList;
 import java.util.List;
+import types.Type;
 
 public class AstParamList extends AstNode
 {
@@ -19,6 +20,13 @@ public class AstParamList extends AstNode
 		params.add(p);
 		System.out.print("====================== paramList -> paramList COMMA param\n");
 		return this;
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		for (AstParam p : params) p.semantMe();
+		return null;
 	}
 
 	public void printMe()

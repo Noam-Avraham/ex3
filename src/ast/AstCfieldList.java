@@ -1,6 +1,7 @@
 package ast;
 import java.util.ArrayList;
 import java.util.List;
+import types.Type;
 
 public class AstCfieldList extends AstNode
 {
@@ -19,6 +20,13 @@ public class AstCfieldList extends AstNode
 		fields.add(d);
 		System.out.print("====================== cfieldList -> cfieldList cField\n");
 		return this;
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		for (AstDec d : fields) d.semantMe();
+		return null;
 	}
 
 	public void printMe()

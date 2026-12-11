@@ -46,6 +46,16 @@ public class TypeClass extends Type
 		}
 		return null;
 	}
+
+	// look up a member declared directly in this class only
+	public TypeClassVarDec ownMember(String memberName)
+	{
+		for (TypeClassVarDecList l = dataMembers; l != null; l = l.tail)
+		{
+			if (l.head.name.equals(memberName)) return l.head;
+		}
+		return null;
+	}
 	// check if this class is a subclass of another class (or the same class)
 	public boolean isSubclassOf(TypeClass other)
 	{
