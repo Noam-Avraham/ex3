@@ -8,7 +8,13 @@ public abstract class AstNode
 	/* a graphviz dot format of the AST ...    */
 	/*******************************************/
 	public int serialNumber;
-	
+
+	/*******************************************************/
+	/* Source line where this construct's derivation rule   */
+	/* was reduced, for semantic-error reporting in ex3.    */
+	/*******************************************************/
+	public int line;
+
 	/***********************************************/
 	/* The default message for an unknown AST node */
 	/***********************************************/

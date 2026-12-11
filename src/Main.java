@@ -1,4 +1,3 @@
-   
 import java.io.*;
 import java.io.PrintWriter;
 import java_cup.runtime.Symbol;
@@ -8,15 +7,14 @@ public class Main
 {
 	static public void main(String argv[])
 	{
-		Lexer l;
-		Parser p;
-		Symbol s;
-		AstDecList ast;
+		Lexer l = null;
+		Parser p = null;
+		AstProgram ast;
 		FileReader fileReader;
-		PrintWriter fileWriter;
+		PrintWriter fileWriter = null;
 		String inputFileName = argv[0];
 		String outputFileName = argv[1];
-		
+
 		try
 		{
 			/********************************/
@@ -28,12 +26,12 @@ public class Main
 			/* [2] Initialize a file writer */
 			/********************************/
 			fileWriter = new PrintWriter(outputFileName);
-			
+
 			/******************************/
 			/* [3] Initialize a new lexer */
 			/******************************/
 			l = new Lexer(fileReader);
-			
+
 			/*******************************/
 			/* [4] Initialize a new parser */
 			/*******************************/
@@ -42,34 +40,47 @@ public class Main
 			/***********************************/
 			/* [5] 3 ... 2 ... 1 ... Parse !!! */
 			/***********************************/
-			ast = (AstDecList) p.parse().value;
-			
+			ast = (AstProgram) p.parse().value;
+
 			/*************************/
 			/* [6] Print the AST ... */
 			/*************************/
 			ast.printMe();
 
-			/**************************/
+			/***************************/
 			/* [7] Semant the AST ... */
-			/**************************/
+			/***************************/
 			ast.semantMe();
-			
+
+			/**************************************/
+			/* [8] Semantically valid -> write OK */
+			/**************************************/
+			fileWriter.print("OK");
+
 			/*************************/
-			/* [8] Close output file */
+			/* [9] Close output file */
 			/*************************/
 			fileWriter.close();
 
-			/*************************************/
-			/* [9] Finalize AST GRAPHIZ DOT file */
-			/*************************************/
+			/**************************************/
+			/* [10] Finalize AST GRAPHIZ DOT file */
+			/**************************************/
 			AstGraphviz.getInstance().finalizeFile();
-    	}
-			     
+		}
+
+		catch (SemanticException e)
+		{
+			fileWriter.print("ERROR(" + e.line + ")");
+			fileWriter.close();
+		}
+
 		catch (Exception e)
 		{
-			e.printStackTrace();
+			if (l != null && l.hadLexicalError)
+				fileWriter.print("ERROR");
+			else
+				fileWriter.print("ERROR(" + p.errorLine + ")");
+			fileWriter.close();
 		}
 	}
 }
-
-

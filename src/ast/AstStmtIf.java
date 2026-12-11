@@ -1,85 +1,39 @@
 package ast;
 
-import types.*;
-import symboltable.*;
-
 public class AstStmtIf extends AstStmt
 {
 	public AstExp cond;
 	public AstStmtList body;
+	public AstStmtList elseBody;   // null = no else branch
 
 	/*******************/
 	/*  CONSTRUCTOR(S) */
 	/*******************/
-	public AstStmtIf(AstExp cond, AstStmtList body)
+	public AstStmtIf(AstExp cond, AstStmtList body, AstStmtList elseBody, int line)
 	{
-		/******************************/
-		/* SET A UNIQUE SERIAL NUMBER */
-		/******************************/
 		serialNumber = AstNodeSerialNumber.getFresh();
-
 		this.cond = cond;
 		this.body = body;
+		this.elseBody = elseBody;
+		this.line = line;
+
+		if (elseBody == null)
+			System.out.print("====================== stmt -> IF LPAREN exp RPAREN LBRACE stmts RBRACE\n");
+		else
+			System.out.print("====================== stmt -> IF LPAREN exp RPAREN LBRACE stmts RBRACE ELSE LBRACE stmts RBRACE\n");
 	}
 
-	/****************************************************/
-	/* The printing message for an if statment AST node */
-	/****************************************************/
 	public void printMe()
 	{
-		/*************************************/
-		/* AST NODE TYPE = AST SUBSCRIPT VAR */
-		/*************************************/
-		System.out.print("AST NODE STMT IF\n");
+		System.out.print("AST NODE IF STMT\n");
 
-		/**************************************/
-		/* RECURSIVELY PRINT left + right ... */
-		/**************************************/
-		if (cond != null) cond.printMe();
-		if (body != null) body.printMe();
+		cond.printMe();
+		body.printMe();
+		if (elseBody != null) elseBody.printMe();
 
-		/***************************************/
-		/* PRINT Node to AST GRAPHVIZ DOT file */
-		/***************************************/
-		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			"IF (left)\nTHEN right");
-		
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
-		if (cond != null) AstGraphviz.getInstance().logEdge(serialNumber,cond.serialNumber);
-		if (body != null) AstGraphviz.getInstance().logEdge(serialNumber,body.serialNumber);
+		AstGraphviz.getInstance().logNode(serialNumber, "IF\n");
+		AstGraphviz.getInstance().logEdge(serialNumber, cond.serialNumber);
+		AstGraphviz.getInstance().logEdge(serialNumber, body.serialNumber);
+		if (elseBody != null) AstGraphviz.getInstance().logEdge(serialNumber, elseBody.serialNumber);
 	}
-
-	public Type semantMe()
-	{
-		/****************************/
-		/* [0] Semant the Condition */
-		/****************************/
-		if (cond.semantMe() != TypeInt.getInstance())
-		{
-			System.out.format(">> ERROR [%d:%d] condition inside IF is not integral\n",2,2);
-		}
-		
-		/*************************/
-		/* [1] Begin If Scope */
-		/*************************/
-		SymbolTable.getInstance().beginScope();
-
-		/***************************/
-		/* [2] Semant Data Members */
-		/***************************/
-		body.semantMe();
-
-		/*****************/
-		/* [3] End Scope */
-		/*****************/
-		SymbolTable.getInstance().endScope();
-
-		/***************************************************/
-		/* [4] Return value is irrelevant for if statement */
-		/**************************************************/
-		return null;		
-	}	
 }

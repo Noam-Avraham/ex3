@@ -2,38 +2,22 @@ package ast;
 
 public class AstStmtCall extends AstStmt
 {
-	/****************/
-	/* DATA MEMBERS */
-	/****************/
-	public AstExpCall callExp;
-	
-	/******************/
-	/* CONSTRUCTOR(S) */
-	/******************/
-	public AstStmtCall(AstExpCall callExp)
-	{
-		/******************************/
-		/* SET A UNIQUE SERIAL NUMBER */
-		/******************************/
-		serialNumber = AstNodeSerialNumber.getFresh();
+	public AstCallExp call;
 
-		this.callExp = callExp;
+	public AstStmtCall(AstCallExp call, int line)
+	{
+		serialNumber = AstNodeSerialNumber.getFresh();
+		this.call = call;
+		this.line = line;
+		System.out.print("====================== stmt -> callExp SEMICOLON\n");
 	}
-	
+
 	public void printMe()
 	{
-		callExp.printMe();
+		System.out.print("AST NODE CALL STMT\n");
+		call.printMe();
 
-		/***************************************/
-		/* PRINT Node to AST GRAPHVIZ DOT file */
-		/***************************************/
-		AstGraphviz.getInstance().logNode(
-                serialNumber,
-			String.format("STMT\nCALL"));
-		
-		/****************************************/
-		/* PRINT Edges to AST GRAPHVIZ DOT file */
-		/****************************************/
-		AstGraphviz.getInstance().logEdge(serialNumber,callExp.serialNumber);
+		AstGraphviz.getInstance().logNode(serialNumber, "CALL\nSTMT");
+		AstGraphviz.getInstance().logEdge(serialNumber, call.serialNumber);
 	}
 }

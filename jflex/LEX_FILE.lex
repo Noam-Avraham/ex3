@@ -66,17 +66,39 @@ import java_cup.runtime.*;
 	/* Enable token position extraction from main */
 	/**********************************************/
 	public int getTokenStartPosition() { return yycolumn + 1; }
+
+	/*********************************************************************/
+	/* Tracks whether a lexical error was ever hit, so Main can tell a   */
+	/* lexical error apart from a syntax error (bare ERROR vs ERROR(N)). */
+	/*********************************************************************/
+	public boolean hadLexicalError = false;
+	private Symbol errorSymbol()
+	{
+		hadLexicalError = true;
+		return symbol(TokenNames.ERROR);
+	}
 %}
 
 /***********************/
 /* MACRO DECLARATIONS */
 /***********************/
 LineTerminator	= \r|\n|\r\n
-WhiteSpace		= {LineTerminator} | [ \t\f]
+WhiteSpace		= {LineTerminator} | [ \t]
 INTEGER			= 0 | [1-9][0-9]*
-ID				= [a-zA-Z]+
-STRING			= \"[a-z|A-Z]*\"
-   
+LETTER          = [a-z]|[A-Z]
+DIGIT           = [0-9]
+ZEROINTAGER     = 0[0-9]+
+BIGINTEGER      = [4-9]{DIGIT}{4} | 3[3-9]{DIGIT}{3} | 32[8-9]{DIGIT}{2} | 327[7-9]{DIGIT} | 3276[8-9] | [1-9]{DIGIT}{4}{DIGIT}+
+ID  			= {LETTER}({LETTER}|{DIGIT})*
+STRING 			= \"{LETTER}*\"
+BAD_STRING      = \"[^\r\n\"]*\"
+
+COMMENT_LEGAL_CHAR     = {LETTER} | {DIGIT} | [ \t] | [()\[\]{}?!+\-*/.;]
+COMMENT_ONE            = "//" {COMMENT_LEGAL_CHAR}* {LineTerminator}
+BAD_COMMENT_ONE        = "//" [^\r\n]* {LineTerminator}
+
+/* exclusive state for scanning inside a Type-2 comment body, so <<EOF>> there is an error */
+%xstate COMMENT
 /******************************/
 /* DOLLAR DOLLAR - DON'T TOUCH! */
 /******************************/
@@ -93,19 +115,18 @@ STRING			= \"[a-z|A-Z]*\"
 /* scanner is in the start state YYINITIAL.                   */
 /**************************************************************/
 
-<YYINITIAL> {
 
-"if"				{ return symbol(TokenNames.IF);}
-"="					{ return symbol(TokenNames.EQ);}
-"<"					{ return symbol(TokenNames.LT);}
-"."					{ return symbol(TokenNames.DOT);}
+<YYINITIAL> {
+{WhiteSpace}		{/* skip */}
 "+"					{ return symbol(TokenNames.PLUS);}
 "-"					{ return symbol(TokenNames.MINUS);}
-"class"				{ return symbol(TokenNames.CLASS);}
-"return"			{ return symbol(TokenNames.RETURN);}
-"*"					{ return symbol(TokenNames.TIMES);}
+"*" 				{ return symbol(TokenNames.TIMES);}
 "/"					{ return symbol(TokenNames.DIVIDE);}
-":="				{ return symbol(TokenNames.ASSIGN);}
+"="					{ return symbol(TokenNames.EQ);}
+"<"					{ return symbol(TokenNames.LT);}
+">"					{ return symbol(TokenNames.GT);}
+"and"				{ return symbol(TokenNames.AND);}
+"or" 				{ return symbol(TokenNames.OR);}
 "("					{ return symbol(TokenNames.LPAREN);}
 ")"					{ return symbol(TokenNames.RPAREN);}
 "["					{ return symbol(TokenNames.LBRACK);}
@@ -113,11 +134,39 @@ STRING			= \"[a-z|A-Z]*\"
 "{"					{ return symbol(TokenNames.LBRACE);}
 "}"					{ return symbol(TokenNames.RBRACE);}
 ","					{ return symbol(TokenNames.COMMA);}
+"."					{ return symbol(TokenNames.DOT);}
 ";"					{ return symbol(TokenNames.SEMICOLON);}
-{ID}				{ return symbol(TokenNames.ID, yytext());}
+":="				{ return symbol(TokenNames.ASSIGN);}
+"array"				{ return symbol(TokenNames.ARRAY);}
+"class"				{ return symbol(TokenNames.CLASS);}
+"extends"			{ return symbol(TokenNames.EXTENDS);}
+"new"				{ return symbol(TokenNames.NEW);}
+"nil"				{ return symbol(TokenNames.NIL);}
+"if"				{ return symbol(TokenNames.IF);}
+"else"				{ return symbol(TokenNames.ELSE);}
+"while"				{ return symbol(TokenNames.WHILE);}
+"return"			{ return symbol(TokenNames.RETURN);}
+"int"				{ return symbol(TokenNames.TYPE_INT);}
+"string"			{ return symbol(TokenNames.TYPE_STRING);}
+"void"				{ return symbol(TokenNames.TYPE_VOID);}
+{ZEROINTAGER}		{ return errorSymbol();}
+{BIGINTEGER}		{ return errorSymbol();}
 {INTEGER}			{ return symbol(TokenNames.INT, Integer.valueOf(yytext()));}
-{STRING}			{ return symbol(TokenNames.STRING, yytext());}
-{WhiteSpace}		{ /* just skip what was found, do nothing */ }
-{LineTerminator}	{ /* just skip what was found, do nothing */ }
+{ID}				{ return symbol(TokenNames.ID,     yytext());} 
+{STRING} 			{ return symbol(TokenNames.STRING,yytext());}
+{BAD_STRING}        { return errorSymbol();} 
+{COMMENT_ONE}		{/* skip */}
+{BAD_COMMENT_ONE}	{ return errorSymbol();}
+"/*"                { yybegin(COMMENT); }
+[^]                 { return errorSymbol();}
 <<EOF>>				{ return symbol(TokenNames.EOF);}
+
+}
+
+<COMMENT> {
+{LineTerminator}		{ /* inside comment: skip newline, stay in COMMENT */ }
+{COMMENT_LEGAL_CHAR}	{ /* inside comment: skip legal char, stay in COMMENT */ }
+"*/"					{ yybegin(YYINITIAL); }
+[^]						{ return errorSymbol(); }
+<<EOF>>					{ return errorSymbol(); }
 }
