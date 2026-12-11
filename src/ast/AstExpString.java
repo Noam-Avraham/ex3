@@ -1,5 +1,8 @@
 package ast;
 
+import types.Type;
+import types.TypeString;
+
 public class AstExpString extends AstExp
 {
 	public String value;
@@ -10,6 +13,12 @@ public class AstExpString extends AstExp
 		this.value = value;
 		this.line = line;
 		System.out.format("====================== exp -> STRING( %s )\n", value);
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		return TypeString.getInstance();
 	}
 
 	public void printMe()

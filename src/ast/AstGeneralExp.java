@@ -1,5 +1,10 @@
 package ast;
 
+import types.Type;
+import types.TypeClass;
+import types.TypeArray;
+import types.TypeInt;
+
 public class AstGeneralExp extends AstExp
 {
 	public AstType type;
@@ -21,6 +26,33 @@ public class AstGeneralExp extends AstExp
 		this.sizeExp = sizeExp;
 		this.line = line;
 		System.out.print("====================== newExp -> NEW type LBRACK exp RBRACK\n");
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		if (sizeExp == null)
+		{
+			// new T - object allocation; T must be a class (2.2)
+			Type t = type.semantMe();
+			if (!(t instanceof TypeClass))
+				throw new SemanticException("new requires a class type", line);
+			return t;
+		}
+
+		// new T[e] - array allocation (2.3); T is any previously declared non-void type
+		Type elemType = type.semantMe();
+
+		Type sizeType = sizeExp.semantMe();
+		if (sizeType != TypeInt.getInstance())
+			throw new SemanticException("array size must be of type int", line);
+
+		if (sizeExp instanceof AstExpInt && ((AstExpInt) sizeExp).value <= 0)
+			throw new SemanticException("array size constant must be greater than 0", line);
+
+		// anonymous (name == null): not pinned to any named array type yet - matched
+		// by element type only wherever it's used (see TypeArray.isAssignableFrom)
+		return new TypeArray(elemType, null);
 	}
 
 	public void printMe()

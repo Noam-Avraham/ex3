@@ -1,5 +1,8 @@
 package ast;
 
+import types.Type;
+import types.TypeInt;
+
 public class AstExpInt extends AstExp
 {
 	public int value;
@@ -24,6 +27,12 @@ public class AstExpInt extends AstExp
 		/*******************************/
 		this.value = value;
 		this.line = line;
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		return TypeInt.getInstance();
 	}
 
 	/************************************************/

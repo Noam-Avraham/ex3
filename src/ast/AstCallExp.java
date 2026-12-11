@@ -1,5 +1,12 @@
 package ast;
 
+import types.Type;
+import types.TypeClass;
+import types.TypeClassVarDec;
+import types.TypeFunction;
+import types.TypeList;
+import symboltable.SymbolTable;
+
 public class AstCallExp extends AstExp
 {
 	public AstVar receiver;   // nullable — null means a bare call like foo(), not obj.foo()
@@ -22,6 +29,54 @@ public class AstCallExp extends AstExp
 			System.out.print("====================== callExp -> var DOT ID LPAREN RPAREN\n");
 		else
 			System.out.print("====================== callExp -> var DOT ID LPAREN argList RPAREN\n");
+	}
+
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		TypeFunction funcType;
+
+		if (receiver == null)
+		{
+			// foo(...). Resolved via normal scope search - this naturally
+			// covers an unqualified call to the enclosing class's own method too
+			Type t = SymbolTable.getInstance().find(funcName);
+			if (!(t instanceof TypeFunction))
+				throw new SemanticException("undefined function: " + funcName, line);
+			funcType = (TypeFunction) t;
+		}
+		else
+		{
+			// v.f(...): v must be a class type, f must be a method of it or an ancestor
+			Type receiverType = receiver.semantMe();
+			if (!(receiverType instanceof TypeClass))
+				throw new SemanticException("left side of '.' must be a class type", line);
+
+			TypeClassVarDec member = ((TypeClass) receiverType).findMember(funcName);
+			if (member == null || !(member.t instanceof TypeFunction))
+				throw new SemanticException("undefined method: " + funcName, line);
+
+			funcType = (TypeFunction) member.t;
+		}
+
+		// argument count must match, then each argument checked in order against its param
+		int argCount = (args != null) ? args.args.size() : 0;
+		int paramCount = 0;
+		for (TypeList p = funcType.params; p != null; p = p.tail) paramCount++;
+
+		if (argCount != paramCount)
+			throw new SemanticException("wrong number of arguments in call to " + funcName, line);
+
+		TypeList paramType = funcType.params;
+		for (int i = 0; i < argCount; i++)
+		{
+			Type argType = args.args.get(i).semantMe();
+			if (!paramType.head.isAssignableFrom(argType))
+				throw new SemanticException("argument type mismatch in call to " + funcName, line);
+			paramType = paramType.tail;
+		}
+
+		return funcType.returnType;
 	}
 
 	public void printMe()

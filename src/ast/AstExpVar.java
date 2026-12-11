@@ -1,5 +1,7 @@
 package ast;
 
+import types.Type;
+
 public class AstExpVar extends AstExp
 {
 	public AstVar var;
@@ -26,6 +28,12 @@ public class AstExpVar extends AstExp
 		this.line = line;
 	}
 	
+	// overrides AstNode.semantMe()
+	public Type semantMe()
+	{
+		return var.semantMe();
+	}
+
 	/***********************************************/
 	/* The default message for an exp var AST node */
 	/***********************************************/
