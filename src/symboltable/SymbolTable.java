@@ -109,6 +109,18 @@ public class SymbolTable
 		return find(name);
 	}
 
+	// Is name already declared in the current scope only 
+	// Walks the prevtop stack (same one endScope() pops) from top down to the
+	// nearest scope boundary , with no boundary yet  walks all the way down, since the whole table is the current scope then.
+	public boolean isDeclaredInCurrentScope(String name)
+	{
+		for (SymbolTableEntry e = top; e != null && e.name != "SCOPE-BOUNDARY"; e = e.prevtop)
+		{
+			if (name.equals(e.name)) return true;
+		}
+		return false;
+	}
+
 	/***********************************************/
 	/* Find the inner-most scope element with name */
 	/***********************************************/

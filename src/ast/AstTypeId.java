@@ -1,5 +1,8 @@
 package ast;
 
+import types.Type;
+import symboltable.SymbolTable;
+
 public class AstTypeId extends AstType
 {
 	public String name;
@@ -10,6 +13,16 @@ public class AstTypeId extends AstType
 		this.name = name;
 		this.line = line;
 		System.out.format("====================== type -> ID( %s )\n", name);
+	}
+
+	// overrides AstNode.semantMe()
+	// resolves name to an actual declared type using the SymbolTable's findType method, not find, is needed here
+	public Type semantMe()
+	{
+		Type t = SymbolTable.getInstance().findType(name);
+		if (t == null)
+			throw new SemanticException("undefined type: " + name, line);
+		return t;
 	}
 
 	public void printMe()
