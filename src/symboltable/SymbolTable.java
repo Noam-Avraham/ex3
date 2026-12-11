@@ -26,6 +26,19 @@ public class SymbolTable
 	private SymbolTableEntry[] table = new SymbolTableEntry[hashArraySize];
 	private SymbolTableEntry top;
 	private int topIndex = 0;
+
+	// Names that are actual type definitions (primitive/class/array) - NOT just the name of a
+	// variable/function that happens to have a type. enter() stores both the same way (name -> Type),
+	// so find() alone can't tell them apart.
+	//
+	// Failing scenario without this set (name can't double as both a variable and a type):
+	//   int f;      // enter("f", TypeInt) -> f is a variable of type int
+	//   f x;        // calls find("f") -> gets back TypeInt (f's own type)
+	//               // wrongly resolves as if "f" itself were a valid type name
+	//               // gets silently declared as int, no error raised
+	// Should be a semantic error: f is a variable name, not a type name.
+	// findType() fixes this by only accepting names that were registered in enterType().
+	private java.util.Set<String> typeNames = new java.util.HashSet<String>();
 	
 	/**************************************************************/
 	/* A very primitive hash function for exposition purposes ... */
@@ -46,6 +59,7 @@ public class SymbolTable
 	/****************************************************************************/
 	/* Enter a variable, function, class type or array type to the symbol table */
 	/****************************************************************************/
+	// use for anything that has a type but isn't itself a type: variables, params, functions, methods
 	public void enter(String name, Type t)
 	{
 		/*************************************************/
@@ -78,6 +92,21 @@ public class SymbolTable
 		/* [6] Print Symbol Table */
 		/**************************/
 		printMe();
+	}
+
+	// like enter(), but also marks name as a real type definition
+	// use only when name is a type itself: class/array declarations (and the primitives, at startup)
+	public void enterType(String name, Type t)
+	{
+		enter(name, t);
+		typeNames.add(name);
+	}
+
+	// resolve name as a type; null if name is only a variable/function with that type
+	public Type findType(String name)
+	{
+		if (!typeNames.contains(name)) return null;
+		return find(name);
 	}
 
 	/***********************************************/
@@ -250,16 +279,16 @@ public class SymbolTable
 			/*****************************************/
 			/* [1] Enter primitive types int, string */
 			/*****************************************/
-			instance.enter("int",   TypeInt.getInstance());
-			instance.enter("string", TypeString.getInstance());
+			instance.enterType("int",   TypeInt.getInstance());
+			instance.enterType("string", TypeString.getInstance());
 
 			/*************************************/
 			/* [2] How should we handle void ??? */
 			/*************************************/
 
-			/***************************************/
-			/* [3] Enter library function PrintInt */
-			/***************************************/
+			/*************************************************/
+			/* [3] Enter library functions PrintInt/PrintString */
+			/*************************************************/
 			instance.enter(
 				"PrintInt",
 				new TypeFunction(
@@ -268,7 +297,15 @@ public class SymbolTable
 					new TypeList(
 						TypeInt.getInstance(),
 						null)));
-			
+
+			instance.enter(
+				"PrintString",
+				new TypeFunction(
+					TypeVoid.getInstance(),
+					"PrintString",
+					new TypeList(
+						TypeString.getInstance(),
+						null)));
 		}
 		return instance;
 	}
