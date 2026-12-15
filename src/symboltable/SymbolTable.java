@@ -27,19 +27,6 @@ public class SymbolTable
 	private SymbolTableEntry top;
 	private int topIndex = 0;
 
-	// Names that are actual type definitions (primitive/class/array) - NOT just the name of a
-	// variable/function that happens to have a type. enter() stores both the same way (name -> Type),
-	// so find() alone can't tell them apart.
-	//
-	// Failing scenario without this set (name can't double as both a variable and a type):
-	//   int f;      // enter("f", TypeInt) -> f is a variable of type int
-	//   f x;        // calls find("f") -> gets back TypeInt (f's own type)
-	//               // wrongly resolves as if "f" itself were a valid type name
-	//               // gets silently declared as int, no error raised
-	// Should be a semantic error: f is a variable name, not a type name.
-	// findType() fixes this by only accepting names that were registered in enterType().
-	private java.util.Set<String> typeNames = new java.util.HashSet<String>();
-	
 	/**************************************************************/
 	/* A very primitive hash function for exposition purposes ... */
 	/**************************************************************/
@@ -94,19 +81,40 @@ public class SymbolTable
 		printMe();
 	}
 
-	// like enter(), but also marks name as a real type definition
-	// use only when name is a type itself: class/array declarations (and the primitives, at startup)
+	// like enter(), but marks this entry as a real type definition
 	public void enterType(String name, Type t)
 	{
 		enter(name, t);
-		typeNames.add(name);
+		// enter's last step leaves the new entry at table[hashValue]
+		table[hash(name)].isType = true;
 	}
 
-	// resolve name as a type; null if name is only a variable/function with that type
+	// resolve name as a type; null unless its innermost binding is itself a type.
+	// used only where we need to know if name CURRENTLY means a type at all (e.g.
+	// AstVarSimple rejecting a type name used as a value) - respects shadowing,
+	// since a nearer variable/field/method legally hides an outer type's name
 	public Type findType(String name)
 	{
-		if (!typeNames.contains(name)) return null;
-		return find(name);
+		for (SymbolTableEntry e = table[hash(name)]; e != null; e = e.next)
+		{
+			if (name.equals(e.name))
+				return e.isType ? e.type : null;
+		}
+		return null;
+	}
+
+	// resolve name in type position  skips past any non-type
+	// entry (field/method/var/param sharing the name) instead of stopping there,
+	// since class/array types only ever live in the global scope - there's
+	// no such thing as a locally-scoped type for a nearer entry to legitimately shadow. 
+	public Type resolveTypeName(String name)
+	{
+		for (SymbolTableEntry e = table[hash(name)]; e != null; e = e.next)
+		{
+			if (name.equals(e.name) && e.isType)
+				return e.type;
+		}
+		return null;
 	}
 
 	// Is name already declared in the current scope only 

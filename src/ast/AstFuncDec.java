@@ -42,10 +42,14 @@ public class AstFuncDec extends AstDec
 		Type resolvedReturnType = returnType.semantMe();
 
 		TypeList paramTypeList = null;
+		java.util.List<Type> resolvedParamTypes = null;
 		if (params != null)
 		{
-			for (int i = params.params.size() - 1; i >= 0; i--)
-				paramTypeList = new TypeList(params.params.get(i).type.semantMe(), paramTypeList);
+			resolvedParamTypes = new java.util.ArrayList<Type>();
+			for (int i = 0; i < params.params.size(); i++)
+				resolvedParamTypes.add(params.params.get(i).type.semantMe());
+			for (int i = resolvedParamTypes.size() - 1; i >= 0; i--)
+				paramTypeList = new TypeList(resolvedParamTypes.get(i), paramTypeList);
 		}
 		TypeFunction funcType = new TypeFunction(resolvedReturnType, name, paramTypeList);
 
@@ -79,7 +83,7 @@ public class AstFuncDec extends AstDec
 
 		SymbolTable.getInstance().beginScope();
 
-		if (params != null) params.semantMe();
+		if (params != null) params.semantMe(resolvedParamTypes);
 
 		Type prevReturnType = currentReturnType;
 		currentReturnType = resolvedReturnType;

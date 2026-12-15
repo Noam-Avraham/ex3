@@ -46,7 +46,7 @@ public class AstClassDec extends AstDec
 		TypeClass parentType = null;
 		if (parentName != null)
 		{
-			Type p = SymbolTable.getInstance().findType(parentName);
+			Type p = SymbolTable.getInstance().resolveTypeName(parentName);
 			if (!(p instanceof TypeClass))
 				throw new SemanticException("undefined superclass: " + parentName, line);
 			parentType = (TypeClass) p;

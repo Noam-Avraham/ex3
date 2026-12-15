@@ -23,4 +23,10 @@ public class TypeVoid extends Type
 		}
 		return instance;
 	}
+
+	// overrides Type.isComparableTo() - void is never a value type, so it is not comparable to anything
+	public boolean isComparableTo(Type other)
+	{
+		return false;
+	}
 }

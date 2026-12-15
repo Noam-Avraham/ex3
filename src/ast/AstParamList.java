@@ -22,10 +22,19 @@ public class AstParamList extends AstNode
 		return this;
 	}
 
-	// overrides AstNode.semantMe()
+	// overrides AstNode.semantMe() - only a fallback; AstFuncDec calls semantMe(List<Type>) instead
 	public Type semantMe()
 	{
 		for (AstParam p : params) p.semantMe();
+		return null;
+	}
+
+	// takes the param types AstFuncDec already resolved for the signature (same order as
+	// params), so each AstParam doesn't re-resolve its own type 
+	public Type semantMe(java.util.List<Type> resolvedTypes)
+	{
+		for (int i = 0; i < params.size(); i++)
+			params.get(i).semantMe(resolvedTypes.get(i));
 		return null;
 	}
 

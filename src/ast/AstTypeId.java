@@ -16,10 +16,11 @@ public class AstTypeId extends AstType
 	}
 
 	// overrides AstNode.semantMe()
-	// resolves name to an actual declared type using the SymbolTable's findType method, not find, is needed here
+	// this is a type position - use resolveTypeName, not findType, so a member/var
+	// sharing this name (own or inherited) can't block finding the actual type
 	public Type semantMe()
 	{
-		Type t = SymbolTable.getInstance().findType(name);
+		Type t = SymbolTable.getInstance().resolveTypeName(name);
 		if (t == null)
 			throw new SemanticException("undefined type: " + name, line);
 		return t;

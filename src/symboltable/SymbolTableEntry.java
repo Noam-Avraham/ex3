@@ -28,6 +28,9 @@ public class SymbolTableEntry
 	/******************/
 	public Type type;
 
+	// true only for entries made by SymbolTable.enterType
+	public boolean isType;
+
 	/*********************************************/
 	/* prevtop and next symbol table entries ... */
 	/*********************************************/
