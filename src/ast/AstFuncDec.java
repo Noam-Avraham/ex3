@@ -78,8 +78,12 @@ public class AstFuncDec extends AstDec
 				throw new SemanticException("name already declared: " + name, line);
 		}
 
-		// enter before opening our own scope or checking the body, so recursive calls resolve
-		SymbolTable.getInstance().enter(name, funcType);
+		// enter before opening our own scope, so recursive calls resolve - enterMember
+		// for a method, so resolveTypeName can still skip past a name collision
+		if (currentClass != null)
+			SymbolTable.getInstance().enterMember(name, funcType);
+		else
+			SymbolTable.getInstance().enter(name, funcType);
 
 		SymbolTable.getInstance().beginScope();
 

@@ -59,11 +59,16 @@ public class AstVarDec extends AstDec
 			if (!declaredType.isAssignableFrom(initType))
 				throw new SemanticException("type mismatch in initialization of " + name, line);
 		}
-		// if this is a class field, add it to the current class's member list;
+		// a field - enterMember, not enter, so resolveTypeName can skip past it
 		if (currentClass != null)
+		{
 			currentClass.addMember(new TypeClassVarDec(declaredType, name));
-
-		SymbolTable.getInstance().enter(name, declaredType);
+			SymbolTable.getInstance().enterMember(name, declaredType);
+		}
+		else
+		{
+			SymbolTable.getInstance().enter(name, declaredType);
+		}
 		return null;
 	}
 

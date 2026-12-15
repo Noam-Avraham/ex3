@@ -31,6 +31,9 @@ public class SymbolTableEntry
 	// true only for entries made by SymbolTable.enterType
 	public boolean isType;
 
+	// true only for entries made by SymbolTable.enterMember (own/inherited field/method)
+	public boolean isClassMember;
+
 	/*********************************************/
 	/* prevtop and next symbol table entries ... */
 	/*********************************************/

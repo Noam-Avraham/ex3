@@ -89,6 +89,13 @@ public class SymbolTable
 		table[hash(name)].isType = true;
 	}
 
+	// like enter(), but marks this entry as a class member (own or inherited field/method)
+	public void enterMember(String name, Type t)
+	{
+		enter(name, t);
+		table[hash(name)].isClassMember = true;
+	}
+
 	// resolve name as a type; null unless its innermost binding is itself a type.
 	// used only where we need to know if name CURRENTLY means a type at all (e.g.
 	// AstVarSimple rejecting a type name used as a value) - respects shadowing,
@@ -103,16 +110,18 @@ public class SymbolTable
 		return null;
 	}
 
-	// resolve name in type position  skips past any non-type
-	// entry (field/method/var/param sharing the name) instead of stopping there,
-	// since class/array types only ever live in the global scope - there's
-	// no such thing as a locally-scoped type for a nearer entry to legitimately shadow. 
+	// resolve name in type position: skips a class member entry (types only live
+	// globally, per 2.1), but a plain var/param/function still shadows the type
 	public Type resolveTypeName(String name)
 	{
 		for (SymbolTableEntry e = table[hash(name)]; e != null; e = e.next)
 		{
-			if (name.equals(e.name) && e.isType)
-				return e.type;
+			if (name.equals(e.name))
+			{
+				if (e.isType) return e.type;
+				if (!e.isClassMember) return null;
+				// else: a class member - skip it, keep searching outward
+			}
 		}
 		return null;
 	}

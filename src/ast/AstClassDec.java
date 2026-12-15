@@ -58,11 +58,11 @@ public class AstClassDec extends AstDec
 		SymbolTable.getInstance().enterType(name, classType);
 
 		SymbolTable.getInstance().beginScope();
-		// pre-populate inherited fields/methods into this class's own scope, so method
-		// bodies can resolve them by bare name
+		// pre-populate inherited fields/methods so method bodies resolve them by bare
+		// name - enterMember so resolveTypeName can still skip past a name collision
 		for (TypeClass anc = parentType; anc != null; anc = anc.father)
 			for (TypeClassVarDecList l = anc.dataMembers; l != null; l = l.tail)
-				SymbolTable.getInstance().enter(l.head.name, l.head.t);
+				SymbolTable.getInstance().enterMember(l.head.name, l.head.t);
 
 		TypeClass prevClass = currentClass;
 		currentClass = classType;
